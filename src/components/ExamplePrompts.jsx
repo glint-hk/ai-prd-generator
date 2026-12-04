@@ -13,8 +13,8 @@ export default function ExamplePrompts({ onSelect, disabled }) {
           key={i}
           onClick={() => !disabled && onSelect(example)}
           disabled={disabled}
-          className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 text-xs
-            hover:border-indigo-500/50 hover:text-indigo-400 hover:bg-indigo-500/5
+          className="px-3.5 py-2 rounded-full bg-zinc-900/60 border border-zinc-800 text-zinc-400 text-xs
+            hover:border-indigo-400/40 hover:text-indigo-200 hover:bg-indigo-400/[0.06]
             disabled:cursor-not-allowed disabled:opacity-40
             transition-all duration-200 text-left leading-relaxed"
         >

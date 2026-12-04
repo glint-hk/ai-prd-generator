@@ -42,13 +42,13 @@ export default function ProductContextInput({ value, onChange, disabled }) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60">
+    <div className="rounded-2xl border border-zinc-800 surface">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left rounded-xl
-          focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left rounded-2xl
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60"
       >
         <span className="flex items-center gap-2.5 min-w-0">
           <Boxes size={15} className="text-indigo-400 flex-shrink-0" />
@@ -84,7 +84,7 @@ export default function ProductContextInput({ value, onChange, disabled }) {
             rows={6}
             placeholder="Paste notes, an existing PRD, a README or an API spec, or attach files below."
             className="w-full resize-y rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-200 placeholder-zinc-600 text-[13px] p-3 leading-relaxed font-mono
-              focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent hover:border-zinc-700 transition-colors"
+              focus:outline-none focus:border-indigo-400/50 focus:ring-4 focus:ring-indigo-400/10 hover:border-zinc-700 transition-colors"
             style={{ maxHeight: '18rem' }}
           />
 

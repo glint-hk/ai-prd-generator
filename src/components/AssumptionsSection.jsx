@@ -92,12 +92,12 @@ export function RiskSummary({ assumptions, review }) {
   return (
     <a
       href="#assumptions"
-      className="block rounded-2xl border border-zinc-800 bg-zinc-900 p-5 hover:border-zinc-700 transition-colors duration-200"
+      className="block rounded-[22px] border border-zinc-800 surface p-6 hover:border-indigo-400/25 transition-colors duration-300"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
         <div className="flex items-center gap-2.5">
           <Gauge size={15} className="text-indigo-400" />
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">PRD risk level</h2>
+          <h2 className="eyebrow text-zinc-400">PRD risk level</h2>
           <span className={`px-2 py-0.5 rounded-md border text-[11px] font-bold tracking-wide ${cls}`}>{label}</span>
         </div>
         <p className="text-xs text-zinc-500 tabular-nums">
@@ -297,8 +297,8 @@ export function FeedbackPanel({ prd, review, feedback, onFeedbackChange, onRefin
           type="button"
           onClick={onRefine}
           disabled={!hasInput}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600
-            disabled:bg-zinc-800 disabled:text-zinc-600 disabled:cursor-not-allowed text-white text-sm font-semibold
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full btn-gold
+            disabled:cursor-not-allowed text-sm
             transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
         >
           <Wand2 size={15} />

@@ -83,7 +83,7 @@ function SkeletonBar({ className = '' }) {
 function SkeletonCard({ titleWidth, lines, delay }) {
   return (
     <div
-      className="rounded-2xl border border-zinc-900 bg-zinc-900/50 p-6 space-y-4"
+      className="rounded-[22px] border border-zinc-800/70 surface p-6 space-y-4"
       style={{ animationDelay: `${delay}s` }}
     >
       <div className="flex items-center gap-3 pb-1">
@@ -129,7 +129,7 @@ export default function LoadingPulse({ mode = 'generate' }) {
           <Loader2 size={12} className="animate-spin text-indigo-400" />
           Fractional PM Agent is Active
         </div>
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-50">
+        <h2 className="font-display text-4xl tracking-[-0.01em] text-zinc-50">
           {isRefine ? 'Revising PRD With Your Feedback' : 'Generating Product Requirements Document'}
         </h2>
         <p className="text-sm text-zinc-400 max-w-xl leading-relaxed">
@@ -143,10 +143,10 @@ export default function LoadingPulse({ mode = 'generate' }) {
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-8 items-start">
         
         {/* Stepper Panel */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-6 shadow-xl backdrop-blur-sm relative overflow-hidden">
+        <div className="rounded-[22px] border border-zinc-800 surface p-6 space-y-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
           
-          <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">
+          <h3 className="eyebrow">
             Execution Progress
           </h3>
 

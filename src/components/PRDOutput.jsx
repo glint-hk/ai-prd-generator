@@ -183,18 +183,18 @@ export default function PRDOutput({
 
       {/* ── 1. Product name + one-liner ── */}
       <AnimatedSection delay={0}>
-        <div className="pb-2">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-3xl font-bold text-zinc-50 tracking-tight leading-tight">
-              {prd.productName}
-            </h2>
-            {revision > 1 && (
-              <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 text-[11px] font-bold tracking-wide">
-                Revision {revision}
-              </span>
-            )}
+        <div className="pb-4">
+          <div className="flex items-center gap-3 mb-4">
+            <span className="eyebrow text-indigo-400/90">Product Requirements Document</span>
+            <span className="h-px flex-1 bg-gradient-to-r from-indigo-400/30 to-transparent" />
+            <span className="font-mono text-[10.5px] tracking-[0.18em] uppercase px-2 py-0.5 rounded-full border border-indigo-400/25 bg-indigo-400/[0.06] text-indigo-300">
+              {revision > 1 ? `Revision ${revision}` : 'Draft 1'}
+            </span>
           </div>
-          <p className="text-zinc-400 mt-1.5 text-base leading-relaxed">
+          <h2 className="font-display text-5xl sm:text-6xl text-zinc-50 leading-[0.95] tracking-[-0.01em]">
+            {prd.productName}
+          </h2>
+          <p className="text-zinc-400 mt-4 text-lg leading-relaxed max-w-2xl">
             {prd.oneLiner}
           </p>
         </div>
@@ -257,7 +257,7 @@ export default function PRDOutput({
             {prd.coreFeatures.map((feature, i) => (
               <div
                 key={i}
-                className="rounded-xl bg-zinc-950/60 border border-zinc-800/60 p-4 space-y-1.5"
+                className="rounded-2xl bg-zinc-950/70 border border-zinc-800/70 p-4 space-y-1.5 transition-colors hover:border-zinc-700"
               >
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <PriorityBadge priority={feature.priority} />
@@ -282,7 +282,7 @@ export default function PRDOutput({
               <div key={i} className="space-y-0.5">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="font-semibold text-zinc-200 text-sm">{metric.metric}</span>
-                  <span className="text-indigo-400 font-bold text-sm">{metric.target}</span>
+                  <span className="font-mono text-indigo-300 text-[13px] px-2 py-0.5 rounded-md bg-indigo-400/[0.08] border border-indigo-400/20">{metric.target}</span>
                 </div>
                 <p className="text-zinc-500 text-[12px]">{metric.why}</p>
               </div>
@@ -354,23 +354,24 @@ export default function PRDOutput({
 
       {/* ── 9. Sprint 1 Goal ── */}
       <AnimatedSection delay={0.48}>
-        <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-6 relative overflow-hidden">
-          {/* Subtle glow background */}
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-transparent pointer-events-none" />
+        <div className="rounded-[22px] border border-indigo-400/35 bg-gradient-to-br from-indigo-400/[0.10] via-zinc-900/80 to-zinc-950 p-7 relative overflow-hidden shadow-[0_30px_80px_-40px_rgba(214,182,112,0.45)]">
+          {/* Champagne glow + lit edge */}
+          <div className="absolute -top-24 -right-16 w-72 h-72 rounded-full bg-indigo-400/15 blur-3xl pointer-events-none" />
+          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-indigo-300/70 to-transparent" />
 
           <div className="relative">
             <div className="flex items-center gap-2.5 mb-3">
               <div className="w-6 h-6 flex items-center justify-center text-indigo-400">
                 <Rocket size={15} />
               </div>
-              <h2 className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
+              <h2 className="eyebrow text-indigo-300">
                 Sprint 1 Goal
               </h2>
             </div>
-            <p className="text-zinc-100 font-medium leading-relaxed">
+            <p className="font-display text-2xl sm:text-[1.7rem] text-zinc-50 leading-snug">
               {prd.sprintOneGoal}
             </p>
-            <p className="text-indigo-500/60 text-xs mt-3">
+            <p className="text-indigo-300/60 font-mono text-[11px] tracking-wide mt-4">
               Ship this in 2 weeks to validate the core assumption.
             </p>
           </div>
@@ -394,10 +395,10 @@ export default function PRDOutput({
         <div className="flex flex-wrap gap-3 pt-2">
           <button
             onClick={handleCopy}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl
-              bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm font-medium
-              hover:border-zinc-700 hover:text-zinc-100 hover:bg-zinc-800
-              transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
+            className="flex items-center gap-2 px-5 py-3 rounded-full
+              surface border border-indigo-400/30 text-indigo-200 text-sm font-medium
+              hover:border-indigo-400/60 hover:text-indigo-100
+              transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
           >
             {copied ? (
               <>
@@ -414,8 +415,8 @@ export default function PRDOutput({
 
           <button
             onClick={onReset}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl
-              bg-zinc-900 border border-zinc-800 text-zinc-500 text-sm font-medium
+            className="flex items-center gap-2 px-5 py-3 rounded-full
+              bg-transparent border border-zinc-800 text-zinc-500 text-sm font-medium
               hover:border-zinc-700 hover:text-zinc-300
               transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-zinc-600 focus:ring-offset-2 focus:ring-offset-zinc-950"
           >
@@ -431,8 +432,8 @@ export default function PRDOutput({
 
 function StackItem({ label, value }) {
   return (
-    <div className="rounded-xl bg-zinc-950/60 border border-zinc-800/60 p-3 space-y-0.5">
-      <p className="text-[11px] text-zinc-600 uppercase tracking-widest">{label}</p>
+    <div className="rounded-2xl bg-zinc-950/70 border border-zinc-800/70 p-4 space-y-1">
+      <p className="eyebrow text-zinc-600">{label}</p>
       <p className="text-zinc-200 text-sm font-medium">{value}</p>
     </div>
   )

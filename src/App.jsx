@@ -139,37 +139,42 @@ export default function App() {
   const charOverLimit = charCount > MAX_DISPLAY_CHARS
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 lg:gap-12 items-start">
+    <div className="min-h-screen text-zinc-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-10 lg:gap-16 items-start">
 
           {/* ── Left Column: Input Panel ── */}
-          <div className="lg:sticky lg:top-8 lg:self-start space-y-6">
+          <div className="lg:sticky lg:top-10 lg:self-start space-y-7">
 
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-medium tracking-wide">
-              <Sparkles size={11} />
-              Personal Build · Fractional PM Deliverable
+            {/* Brand row */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg surface border border-indigo-400/25 flex items-center justify-center">
+                  <FileText size={15} className="text-indigo-400" />
+                </div>
+                <span className="eyebrow text-zinc-400">PRD Studio</span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-indigo-400/20 bg-indigo-400/[0.06] text-indigo-300 font-mono text-[10px] uppercase tracking-[0.18em]">
+                <span className="w-1 h-1 rounded-full bg-indigo-400 shadow-[0_0_8px_2px_rgba(214,182,112,0.6)]" />
+                Fractional PM
+              </span>
             </div>
 
             {/* Title */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/20 flex items-center justify-center flex-shrink-0">
-                  <FileText size={18} className="text-indigo-400" />
-                </div>
-                <h1 className="text-3xl font-bold text-zinc-50 tracking-tight">
-                  AI PRD Generator
-                </h1>
-              </div>
-              <p className="text-zinc-400 text-sm leading-relaxed">
-                Type your product idea and get back a structured Product Requirements Document — the exact format I deliver for clients in a Fractional PM engagement.
+            <div className="space-y-4">
+              <h1 className="font-display text-[3.4rem] leading-[0.95] tracking-[-0.01em] text-zinc-50">
+                From idea to <em className="text-gold font-display italic">requirements</em>.
+              </h1>
+              <p className="text-zinc-400 text-[15px] leading-relaxed max-w-md">
+                Describe a product and receive a structured Product Requirements Document — the exact format I deliver to clients in Fractional PM engagements.
               </p>
             </div>
 
+            <div className="hairline" />
+
             {/* Input Section */}
             <div className="space-y-3">
-              <label htmlFor="product-idea" className="block text-xs font-medium text-zinc-500 uppercase tracking-widest">
+              <label htmlFor="product-idea" className="block eyebrow">
                 Your Product Idea
               </label>
 
@@ -181,18 +186,21 @@ export default function App() {
                 placeholder={'Describe your product idea... e.g. "A B2B tool that helps freelancers send branded invoices and track payment status in real-time"'}
                 rows={3}
                 style={{ maxHeight: '9rem', minHeight: '5rem' }}
-                className="w-full resize-none rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 placeholder-zinc-600 text-sm p-4 leading-relaxed
-                  focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-                  transition-all duration-200 hover:border-zinc-700"
+                className="w-full resize-none rounded-2xl surface border border-zinc-800 text-zinc-100 placeholder-zinc-600 text-[15px] p-4 leading-relaxed
+                  focus:outline-none focus:border-indigo-400/50 focus:ring-4 focus:ring-indigo-400/10
+                  transition-all duration-300 hover:border-zinc-700"
                 disabled={loading}
               />
 
               {/* Character count */}
               <div className="flex justify-between items-center">
-                <span className="text-xs text-zinc-600">
-                  ⌘ + Enter to generate
+                <span className="text-[11px] text-zinc-600 font-mono">
+                  <kbd className="px-1.5 py-0.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">⌘</kbd>
+                  {' '}+{' '}
+                  <kbd className="px-1.5 py-0.5 rounded border border-zinc-800 bg-zinc-900 text-zinc-400">Enter</kbd>
+                  {' '}to generate
                 </span>
-                <span className={`text-xs tabular-nums transition-colors duration-200 ${
+                <span className={`text-[11px] font-mono tabular-nums transition-colors duration-200 ${
                   charCount === 0
                     ? 'text-zinc-700'
                     : charOverLimit
@@ -209,12 +217,9 @@ export default function App() {
               <button
                 onClick={() => generatePRD()}
                 disabled={isDisabled}
-                className="w-full flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl
-                  bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-600
-                  disabled:bg-zinc-800 disabled:text-zinc-600 disabled:cursor-not-allowed
-                  text-white font-semibold text-sm
-                  transition-all duration-200 shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30
-                  focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-zinc-950"
+                className="btn-gold w-full flex items-center justify-center gap-2.5 px-5 py-4 rounded-2xl text-[15px] tracking-[0.01em]
+                  disabled:cursor-not-allowed
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
               >
                 {loading ? (
                   <>
@@ -231,7 +236,7 @@ export default function App() {
 
               {/* Error message */}
               {error && (
-                <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-red-400 text-sm leading-relaxed">
+                <div className="rounded-2xl bg-red-500/[0.07] border border-red-400/20 px-4 py-3 text-red-300 text-sm leading-relaxed">
                   {error}
                 </div>
               )}
@@ -239,20 +244,20 @@ export default function App() {
 
             {/* Example Prompts */}
             <div className="space-y-3">
-              <span className="text-xs font-medium text-zinc-600 uppercase tracking-widest">
-                Try an example
+              <span className="eyebrow">
+                Or start from an example
               </span>
               <ExamplePrompts onSelect={handleExampleSelect} disabled={loading} />
             </div>
 
             {/* Attribution */}
-            <p className="text-xs text-zinc-700 pt-2">
+            <p className="text-xs text-zinc-600 pt-2">
               Built by{' '}
               <a
                 href="https://hrishikeshkumar.me"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-zinc-500 hover:text-indigo-400 transition-colors duration-200 underline underline-offset-2"
+                className="text-zinc-500 hover:text-indigo-300 transition-colors duration-200 underline decoration-zinc-700 underline-offset-4"
               >
                 Hrishikesh Kumar
               </a>
@@ -261,7 +266,7 @@ export default function App() {
                 href="https://hrishikeshkumar.me"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-zinc-500 hover:text-indigo-400 transition-colors duration-200 underline underline-offset-2"
+                className="text-zinc-500 hover:text-indigo-300 transition-colors duration-200 underline decoration-zinc-700 underline-offset-4"
               >
                 hrishikeshkumar.me
               </a>
@@ -299,27 +304,28 @@ export default function App() {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[500px] text-center px-8">
-      <div className="w-20 h-20 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-6">
-        <svg
-          width="36"
-          height="36"
-          viewBox="0 0 36 36"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="text-zinc-700"
-        >
-          <rect x="4" y="4" width="28" height="28" rx="4" stroke="currentColor" strokeWidth="1.5" />
-          <line x1="9" y1="12" x2="27" y2="12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="9" y1="17" x2="27" y2="17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="9" y1="22" x2="19" y2="22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
+    <div className="relative flex flex-col items-center justify-center h-full min-h-[600px] text-center px-8 rounded-[28px] border border-zinc-800/80 surface overflow-hidden">
+      {/* Glow */}
+      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[520px] h-[320px] rounded-full bg-indigo-400/[0.07] blur-3xl pointer-events-none" />
+      {/* Document motif */}
+      <div className="relative mb-8">
+        <div className="absolute inset-0 translate-x-3 translate-y-3 rotate-6 w-36 h-44 rounded-xl border border-zinc-800 bg-zinc-900/60" />
+        <div className="relative w-36 h-44 rounded-xl border border-indigo-400/25 bg-gradient-to-b from-zinc-900 to-zinc-950 p-4 text-left shadow-2xl shadow-black/60">
+          <div className="h-2 w-16 rounded-full bg-indigo-400/60 mb-3" />
+          {['w-full', 'w-5/6', 'w-full', 'w-2/3'].map((w, i) => (
+            <div key={i} className={`h-1.5 ${w} rounded-full bg-zinc-800 mb-2`} />
+          ))}
+          <div className="mt-4 flex gap-1.5">
+            <span className="px-1.5 py-0.5 rounded bg-red-400/15 text-red-300 font-mono text-[8px]">P0</span>
+            <span className="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 font-mono text-[8px]">P1</span>
+          </div>
+        </div>
       </div>
-      <p className="text-zinc-500 font-medium text-base mb-2">
+      <p className="relative font-display text-4xl text-zinc-100 mb-3">
         Your PRD will appear here
       </p>
-      <p className="text-zinc-700 text-sm max-w-xs leading-relaxed">
-        Describe your product idea on the left, then click Generate PRD to create a complete Product Requirements Document.
+      <p className="relative text-zinc-500 text-sm max-w-sm leading-relaxed">
+        Problem, users, prioritised features, success metrics and the assumptions worth testing, stress-tested by two rounds of critique.
       </p>
     </div>
   )
