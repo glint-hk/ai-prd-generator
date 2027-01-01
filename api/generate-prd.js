@@ -164,8 +164,9 @@ function normalizeImpact(v) {
 }
 
 function contextBlock(productContext) {
-  // Neutralise a stray closing tag so the context can't break out of its delimiters
-  const safe = productContext.replace(/<\/?existing_product>/gi, '')
+  // Break up any such tag so the context can't get out of its delimiters. Deleting the tag would not
+  // do: what is left on either side of it could join up into a new one.
+  const safe = productContext.replace(/<(?=\s*\/?\s*existing_product)/gi, '‹')
   return `<existing_product>\n${safe}\n</existing_product>`
 }
 
