@@ -535,6 +535,12 @@ The most complex component. It receives the full PRD data object as a prop and r
 
 ---
 
+### `src/lib/share.js`, `src/components/SharedView.jsx` and `src/components/Comments.jsx`
+
+**Share for comments** makes a link that holds the whole document after the `#`, which browsers never send to a server. So nothing is stored online, and no database or account is needed. The person who opens it can comment on each section and send a second link back; opening that link where the PRD was made adds the comments, and **Add to my feedback** passes them to the AI for the next revision. The original idea, product context and feedback box are left out of the link. A link that has been sent can't be withdrawn or updated.
+
+---
+
 ### `api/generate-prd.js`
 
 This is the serverless function — the server-side code that runs on Vercel's infrastructure, not in the user's browser. This is the most security-critical file.

@@ -1,30 +1,54 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, FileText, Sparkles, Undo2 } from 'lucide-react'
 import PRDOutput from './components/PRDOutput'
 import LoadingPulse from './components/LoadingPulse'
 import ExamplePrompts from './components/ExamplePrompts'
 import ProductContextInput, { MAX_CONTEXT_CHARS } from './components/ProductContextInput'
+import { Comments } from './components/Comments'
+import { mergeComments } from './lib/share'
 import { requestPrd } from './lib/api'
 import { load, save } from './lib/storage'
 
 const MIN_IDEA_CHARS = 10
 const MAX_IDEA_CHARS = 2000
+const MAX_FEEDBACK_CHARS = 2000
 const IS_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '')
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const scrollTo = (el) => el?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' })
 
-const newDoc = (prd, idea, context, revision) => ({
+const asFeedback = (feedback, c) => `${feedback.trim()}\n${c.name} on ${c.section}: ${c.text}`.trim()
+
+const newDoc = (prd, idea, context, revision, comments = []) => ({
   prd,
   idea,
   context,
   revision,
   review: prd.assumptions.map((a) => ({ status: a.status, note: '' })),
   feedback: '',
+  comments, // sent back by people the PRD was shared with
 })
 
-export default function App() {
-  const [saved] = useState(load)
+/** Adds the comments from a link to the saved PRD they are about, and says what happened. */
+function open(incoming) {
+  const saved = load()
+  if (!incoming) return { saved }
+  if (incoming.kind === 'broken') return { saved, notice: 'That link is incomplete or damaged. Ask for it to be sent again, in full.' }
+  const { product, revision, comments } = incoming
+  if (saved.doc?.prd.productName !== product) return { saved, notice: `These comments are about “${product}”, which isn’t open in this browser. Open the link in the browser where you made it.` }
+  const merged = mergeComments(saved.doc.comments, comments)
+  const added = merged.length - saved.doc.comments.length
+  const older = revision !== saved.doc.revision ? ` They were written about revision ${revision}.` : ''
+  return {
+    saved: { ...saved, doc: { ...saved.doc, comments: merged } },
+    notice: added ? `${added === 1 ? '1 comment' : `${added} comments`} added from ${[...new Set(comments.map((c) => c.name))].join(', ')}.${older}` : 'You already have these comments.',
+  }
+}
+
+/** `incoming`: what a comments link held, if the page was opened with one. */
+export default function App({ incoming }) {
+  const [{ saved, notice: firstNotice }] = useState(() => open(incoming))
+  const [notice, setNotice] = useState(firstNotice)
   const [productIdea, setProductIdea] = useState(saved.idea || '')
   const [productContext, setProductContext] = useState(saved.context || '')
   const [doc, setDoc] = useState(saved.doc || null) // the PRD on screen, with the review of it
@@ -75,18 +99,31 @@ export default function App() {
 
   // Human-in-the-loop: send the PM's statuses, notes and feedback back for a revised PRD
   const refinePRD = () => {
-    const { prd, idea, context, revision, review, feedback } = doc
+    const { prd, idea, context, revision, review, feedback, comments = [] } = doc
     const assumptions = prd.assumptions.map((a, i) => ({ ...a, status: review[i].status, pmNote: review[i].note.trim() || undefined }))
     run(
       'refine',
       { productIdea: idea, productContext: context || undefined, previousPrd: { ...prd, assumptions }, feedback: feedback.trim() },
-      (next) => newDoc(next, idea, context, revision + 1),
+      // Comments already passed on to the AI have done their job
+      (next) => newDoc(next, idea, context, revision + 1, comments.filter((c) => !c.used)),
       setRefineError,
     )
   }
 
   const updateReview = (index, patch) =>
     setDoc((d) => ({ ...d, review: d.review.map((r, i) => (i === index ? { ...r, ...patch } : r)) }))
+
+  const commenting = useMemo(
+    () =>
+      doc && {
+        comments: doc.comments ?? [],
+        fits: (c) => asFeedback(doc.feedback, c).length <= MAX_FEEDBACK_CHARS,
+        onUse: (index) =>
+          setDoc((d) => ({ ...d, feedback: asFeedback(d.feedback, d.comments[index]), comments: d.comments.map((c, i) => (i === index ? { ...c, used: true } : c)) })),
+        onRemove: (index) => setDoc((d) => ({ ...d, comments: d.comments.filter((_, i) => i !== index) })),
+      },
+    [doc],
+  )
 
   const handleExampleSelect = (example) => {
     setProductIdea(example)
@@ -249,6 +286,15 @@ export default function App() {
 
           {/* ── Right Column: Output Panel ── */}
           <div ref={output} className="min-w-0 min-h-[500px] scroll-mt-6">
+            {notice && (
+              <div role="status" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-indigo-400/30 surface px-4 py-2.5 text-sm text-zinc-200">
+                <span>{notice}</span>
+                <button type="button" onClick={() => setNotice('')} className="min-h-[36px] font-medium text-indigo-300 hover:text-indigo-200">
+                  OK
+                </button>
+              </div>
+            )}
+
             {previous && !loading && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 surface px-4 py-2.5 text-sm text-zinc-400">
                 <span>{doc ? 'This replaced your earlier version.' : 'You cleared your PRD.'}</span>
@@ -264,6 +310,7 @@ export default function App() {
             {!loading && !doc && <EmptyState />}
 
             {!loading && doc && (
+              <Comments.Provider value={commenting}>
               <PRDOutput
                 key={`${doc.prd.productName}-${doc.revision}`}
                 prd={doc.prd}
@@ -276,6 +323,7 @@ export default function App() {
                 refineError={refineError}
                 onReset={handleReset}
               />
+              </Comments.Provider>
             )}
           </div>
 

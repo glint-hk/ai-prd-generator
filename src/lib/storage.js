@@ -1,3 +1,5 @@
+import { cleanComments } from './share.js'
+
 const KEY = 'prd-studio:v1'
 
 /** Work is kept in this browser only, so a refresh or a closed tab loses nothing. */
@@ -11,7 +13,7 @@ export function load() {
     return {
       idea: typeof s.idea === 'string' ? s.idea : '',
       context: typeof s.context === 'string' ? s.context : '',
-      doc: usable ? d : null,
+      doc: usable ? { ...d, comments: cleanComments(d.comments) } : null,
     }
   } catch {
     return {}

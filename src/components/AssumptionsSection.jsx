@@ -56,6 +56,10 @@ export function RiskSummary({ assumptions, review }) {
   return (
     <a
       href="#assumptions"
+      onClick={(e) => {
+        e.preventDefault() // a shared document lives in the address, so the address must not change
+        document.getElementById('assumptions')?.scrollIntoView()
+      }}
       className="block rounded-[22px] border border-zinc-800 surface p-6 hover:border-indigo-400/25 transition-colors duration-300"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
@@ -132,7 +136,7 @@ function StatusToggle({ value, onChange }) {
   )
 }
 
-function AssumptionItem({ assumption, review, onChange }) {
+function AssumptionItem({ assumption, review, onChange, shared }) {
   const status = review?.status || assumption.status
   const note = review?.note || ''
   const [noteOpen, setNoteOpen] = useState(note.length > 0)
@@ -175,8 +179,14 @@ function AssumptionItem({ assumption, review, onChange }) {
       </div>
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <StatusToggle value={status} onChange={(s) => onChange({ status: s })} />
-        {!noteOpen && (
+        {shared ? (
+          <span className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold ${STATUS_OPTIONS.find((o) => o.key === status).active}`}>
+            {STATUS_OPTIONS.find((o) => o.key === status).label}
+          </span>
+        ) : (
+          <StatusToggle value={status} onChange={(s) => onChange({ status: s })} />
+        )}
+        {!shared && !noteOpen && (
           <button
             type="button"
             onClick={() => setNoteOpen(true)}
@@ -188,7 +198,9 @@ function AssumptionItem({ assumption, review, onChange }) {
         )}
       </div>
 
-      {noteOpen && (
+      {shared && note && <p className="text-[13px] text-zinc-400 whitespace-pre-wrap"><span className="text-zinc-500 font-medium">Note: </span>{note}</p>}
+
+      {!shared && noteOpen && (
         <textarea
           aria-label={`Note on: ${assumption.assumption}`}
           value={note}
@@ -205,12 +217,12 @@ function AssumptionItem({ assumption, review, onChange }) {
   )
 }
 
-export function AssumptionsCard({ assumptions, review, onReviewChange }) {
+export function AssumptionsCard({ assumptions, review, onReviewChange, shared }) {
   return (
     <div id="assumptions" className="scroll-mt-6">
       <SectionCard title="Assumptions to Test" icon={FlaskConical}>
         <p className="text-zinc-500 text-[12px] mb-4">
-          The risks the critique could not remove, grouped by Cagan's four product risks. Mark each one as you learn, and add notes on what you found.
+          The risks the critique could not remove, grouped by Cagan's four product risks.{!shared && ' Mark each one as you learn, and add notes on what you found.'}
         </p>
         <div className="space-y-3">
           {assumptions.map((a, i) => (
@@ -218,6 +230,7 @@ export function AssumptionsCard({ assumptions, review, onReviewChange }) {
               key={`${i}-${a.assumption}`}
               assumption={a}
               review={review[i]}
+              shared={shared}
               onChange={(patch) => onReviewChange(i, patch)}
             />
           ))}

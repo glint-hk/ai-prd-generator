@@ -22,6 +22,9 @@ import {
 } from 'lucide-react'
 import SectionCard from './SectionCard'
 import { RiskSummary, AssumptionsCard, FeedbackPanel } from './AssumptionsSection'
+import CopyLink from './CopyLink'
+import { SectionComments } from './Comments'
+import { prdHash } from '../lib/share'
 import { fileName, toMarkdown, toText } from '../lib/format'
 
 const PRIORITY_STYLES = {
@@ -59,8 +62,10 @@ export default function PRDOutput({
   onRefine,
   refineError,
   onReset,
+  shared = false, // opened from a link: read and comment, don't edit
 }) {
   const [copyState, setCopyState] = useState('idle')
+  const Title = shared ? 'h1' : 'h2'
 
   useEffect(() => {
     if (copyState === 'idle') return
@@ -97,9 +102,9 @@ export default function PRDOutput({
               {revision > 1 ? `Revision ${revision}` : 'Draft 1'}
             </span>
           </div>
-          <h2 className="font-display text-5xl sm:text-6xl text-zinc-50 leading-[0.95] tracking-[-0.01em] break-words">
+          <Title className="font-display text-5xl sm:text-6xl text-zinc-50 leading-[0.95] tracking-[-0.01em] break-words">
             {prd.productName}
-          </h2>
+          </Title>
           <p className="text-zinc-400 mt-4 text-lg leading-relaxed max-w-2xl">
             {prd.oneLiner}
           </p>
@@ -201,7 +206,7 @@ export default function PRDOutput({
 
       {/* ── Assumptions to Test (Cagan's four risks) ── */}
       <AnimatedSection delay={0.27}>
-        <AssumptionsCard assumptions={prd.assumptions} review={review} onReviewChange={onReviewChange} />
+        <AssumptionsCard assumptions={prd.assumptions} review={review} onReviewChange={onReviewChange} shared={shared} />
       </AnimatedSection>
 
       {/* ── 6. Out of Scope ── */}
@@ -282,21 +287,24 @@ export default function PRDOutput({
             <p className="text-indigo-300/80 font-mono text-[11px] tracking-wide mt-4">
               Ship this in 2 weeks to validate the core assumption.
             </p>
+            <SectionComments section="Sprint 1 Goal" />
           </div>
         </div>
       </AnimatedSection>
 
       {/* ── Human-in-the-loop feedback ── */}
-      <AnimatedSection delay={0.51}>
-        <FeedbackPanel
-          prd={prd}
-          review={review}
-          feedback={feedback}
-          onFeedbackChange={onFeedbackChange}
-          onRefine={onRefine}
-          error={refineError}
-        />
-      </AnimatedSection>
+      {!shared && (
+        <AnimatedSection delay={0.51}>
+          <FeedbackPanel
+            prd={prd}
+            review={review}
+            feedback={feedback}
+            onFeedbackChange={onFeedbackChange}
+            onRefine={onRefine}
+            error={refineError}
+          />
+        </AnimatedSection>
+      )}
 
       {/* ── Action Buttons ── */}
       <AnimatedSection delay={0.57}>
@@ -309,10 +317,18 @@ export default function PRDOutput({
             <Download size={15} aria-hidden="true" />
             Download Markdown
           </button>
-          <button type="button" onClick={onReset} className="btn-quiet border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200">
-            <RotateCcw size={15} aria-hidden="true" />
-            Start over
-          </button>
+          {!shared && (
+            <>
+              <button type="button" onClick={onReset} className="btn-quiet border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200">
+                <RotateCcw size={15} aria-hidden="true" />
+                Start over
+              </button>
+              <CopyLink label="Share for comments" makeHash={() => prdHash({ prd, revision, review })}>
+                Anyone with this link can read the document, including your notes on assumptions. It is inside the link, not stored online, so a sent link can’t be withdrawn
+                or updated. Your original idea and product context are left out. Open the comment links you get back in this browser.
+              </CopyLink>
+            </>
+          )}
         </div>
       </AnimatedSection>
 
