@@ -32,7 +32,14 @@ export default function ProductContextInput({ value, onChange, disabled }) {
       }
       try {
         const text = (await file.text()).trim()
-        if (!text) continue
+        if (!text) {
+          setFileError(`${file.name} is empty.`)
+          continue
+        }
+        if (text.includes('\u0000')) {
+          setFileError(`${file.name} is not a text file.`)
+          continue
+        }
         next = `${next.trim() ? `${next.trim()}\n\n` : ''}--- ${file.name} ---\n${text}`
       } catch {
         setFileError(`Could not read ${file.name}.`)
@@ -47,6 +54,7 @@ export default function ProductContextInput({ value, onChange, disabled }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        aria-controls="product-context-panel"
         className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left rounded-2xl
           focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60"
       >
@@ -63,7 +71,7 @@ export default function ProductContextInput({ value, onChange, disabled }) {
       </button>
 
       {open && (
-        <div className="px-4 pb-4 space-y-3">
+        <div id="product-context-panel" className="px-4 pb-4 space-y-3">
           <p className="text-xs text-zinc-500 leading-relaxed">
             Add what's already built so the PRD maps dependencies, affected workflows and edge cases instead of guessing. Anything it has to assume is listed as a gap to confirm with engineering.
           </p>
@@ -94,17 +102,17 @@ export default function ProductContextInput({ value, onChange, disabled }) {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={disabled}
-                className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-indigo-300 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[36px] text-xs text-zinc-400 hover:text-indigo-300 disabled:opacity-50 transition-colors"
               >
                 <Paperclip size={13} />
-                Attach .md / .txt / .json / .yaml
+                Attach text files
               </button>
               {count > 0 && (
                 <button
                   type="button"
                   onClick={() => { onChange(''); setFileError(null) }}
                   disabled={disabled}
-                  className="inline-flex items-center gap-1.5 text-xs text-zinc-600 hover:text-red-300 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] text-xs text-zinc-600 hover:text-red-300 disabled:opacity-50 transition-colors"
                 >
                   <Trash2 size={12} />
                   Clear
@@ -120,7 +128,7 @@ export default function ProductContextInput({ value, onChange, disabled }) {
           {over && (
             <p className="text-xs text-red-400">Too long. Keep only the parts this change touches.</p>
           )}
-          {fileError && <p className="text-xs text-amber-400">{fileError}</p>}
+          {fileError && <p role="alert" className="text-xs text-amber-400">{fileError}</p>}
         </div>
       )}
     </div>

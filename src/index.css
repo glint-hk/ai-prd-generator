@@ -30,6 +30,11 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
+  :focus-visible {
+    outline: 2px solid #e3c98b;
+    outline-offset: 3px;
+  }
+
   ::selection {
     background: rgba(214, 182, 112, 0.3);
     color: #fff;
@@ -94,8 +99,12 @@
   }
   .btn-gold:disabled {
     background: #232429;
-    color: #52514d;
+    color: #918e86;
     box-shadow: 0 0 0 1px #232429;
+  }
+
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-full border surface text-sm font-medium transition-colors duration-200;
   }
 
   /* Elevated glass surface with a lit top edge */
@@ -172,7 +181,9 @@
   @media (prefers-reduced-motion: reduce) {
     .animate-fade-in,
     .animate-skeleton,
-    .animate-spin-icon {
+    .animate-spin-icon,
+    .animate-pulse,
+    .animate-spin {
       animation: none;
     }
     .btn-gold::after {

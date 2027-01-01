@@ -11,14 +11,15 @@ export default function ExamplePrompts({ onSelect, disabled }) {
       {EXAMPLES.map((example, i) => (
         <button
           key={i}
-          onClick={() => !disabled && onSelect(example)}
+          type="button"
+          onClick={() => onSelect(example)}
           disabled={disabled}
-          className="px-3.5 py-2 rounded-full bg-zinc-900/60 border border-zinc-800 text-zinc-400 text-xs
+          className="px-3.5 py-2 rounded-2xl min-h-[40px] bg-zinc-900/60 border border-zinc-800 text-zinc-400 text-xs
             hover:border-indigo-400/40 hover:text-indigo-200 hover:bg-indigo-400/[0.06]
             disabled:cursor-not-allowed disabled:opacity-40
             transition-all duration-200 text-left leading-relaxed"
         >
-          {example.length > 60 ? `${example.slice(0, 60)}…` : example}
+          {example}
         </button>
       ))}
     </div>

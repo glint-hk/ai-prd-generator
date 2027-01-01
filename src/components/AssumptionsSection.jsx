@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   FlaskConical,
   Gauge,
@@ -9,6 +9,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import SectionCard from './SectionCard'
+import { STATUS_OPTIONS, formatDate, isOverdue, riskLevel } from '../lib/risk'
 
 // Marty Cagan's four product risks (Inspired)
 export const RISK_TYPES = [
@@ -25,49 +26,12 @@ const RISK_STYLES = {
   Viability: 'bg-teal-500/15 text-teal-300 border-teal-500/25',
 }
 
-export const STATUS_OPTIONS = [
-  { key: 'open', label: 'Open', active: 'bg-zinc-700 text-zinc-100' },
-  { key: 'validated', label: 'Validated', active: 'bg-emerald-500/20 text-emerald-300' },
-  { key: 'invalidated', label: 'Invalidated', active: 'bg-red-500/20 text-red-300' },
-]
 
 const LEVEL_STYLES = {
   high: { label: 'High risk', cls: 'text-red-300 bg-red-500/10 border-red-500/25' },
   medium: { label: 'Medium risk', cls: 'text-amber-300 bg-amber-500/10 border-amber-500/25' },
   low: { label: 'Low risk', cls: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25' },
   revise: { label: 'Needs revision', cls: 'text-red-300 bg-red-500/10 border-red-500/25' },
-}
-
-function parseDate(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
-}
-
-function startOfToday() {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-export function formatDate(iso) {
-  const d = parseDate(iso)
-  return d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : iso
-}
-
-export function isOverdue(iso, status) {
-  const d = parseDate(iso)
-  return status === 'open' && d !== null && d < startOfToday()
-}
-
-export function riskLevel(statuses) {
-  const total = statuses.length
-  if (total === 0) return null
-  const validated = statuses.filter((s) => s === 'validated').length
-  const invalidated = statuses.filter((s) => s === 'invalidated').length
-  if (invalidated > 0) return 'revise'
-  if (validated === total) return 'low'
-  if (validated / total >= 0.5) return 'medium'
-  return 'high'
 }
 
 export function RiskBadge({ riskType }) {
@@ -120,6 +84,8 @@ export function RiskSummary({ assumptions, review }) {
                   {idx.map((i) => (
                     <span
                       key={i}
+                      role="img"
+                      aria-label={STATUS_OPTIONS.find((s) => s.key === statuses[i])?.label}
                       title={`${STATUS_OPTIONS.find((s) => s.key === statuses[i])?.label}: ${assumptions[i].assumption}`}
                       className={`w-2.5 h-2.5 rounded-full ${
                         statuses[i] === 'validated'
@@ -147,26 +113,22 @@ export function RiskSummary({ assumptions, review }) {
 }
 
 function StatusToggle({ value, onChange }) {
+  const name = useId()
   return (
-    <div role="radiogroup" aria-label="Assumption status" className="inline-flex rounded-lg bg-zinc-950 border border-zinc-800 p-0.5">
-      {STATUS_OPTIONS.map((opt) => {
-        const selected = value === opt.key
-        return (
-          <button
-            key={opt.key}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onChange(opt.key)}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-              selected ? opt.active : 'text-zinc-500 hover:text-zinc-300'
-            }`}
-          >
-            {opt.label}
-          </button>
-        )
-      })}
-    </div>
+    <fieldset className="inline-flex rounded-lg bg-zinc-950 border border-zinc-800 p-0.5">
+      <legend className="sr-only">Assumption status</legend>
+      {STATUS_OPTIONS.map((opt) => (
+        <label
+          key={opt.key}
+          className={`relative inline-flex items-center min-h-[36px] px-3 rounded-md text-xs font-semibold cursor-pointer transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-400 ${
+            value === opt.key ? opt.active : 'text-zinc-400 hover:text-zinc-200'
+          }`}
+        >
+          <input type="radio" name={name} checked={value === opt.key} onChange={() => onChange(opt.key)} className="absolute inset-0 opacity-0 cursor-pointer" />
+          {opt.label}
+        </label>
+      ))}
+    </fieldset>
   )
 }
 
@@ -218,7 +180,7 @@ function AssumptionItem({ assumption, review, onChange }) {
           <button
             type="button"
             onClick={() => setNoteOpen(true)}
-            className="inline-flex items-center gap-1.5 text-[12px] text-zinc-500 hover:text-indigo-300 transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[36px] text-[12px] text-zinc-400 hover:text-indigo-300 transition-colors"
           >
             <MessageSquarePlus size={13} />
             Add note
@@ -228,6 +190,7 @@ function AssumptionItem({ assumption, review, onChange }) {
 
       {noteOpen && (
         <textarea
+          aria-label={`Note on: ${assumption.assumption}`}
           value={note}
           onChange={(e) => onChange({ note: e.target.value })}
           maxLength={500}
@@ -281,6 +244,7 @@ export function FeedbackPanel({ prd, review, feedback, onFeedbackChange, onRefin
         Correct anything the AI got wrong. Your statuses, notes and feedback go back to the AI, which revises the PRD and lists what it changed.
       </p>
       <textarea
+        aria-label="Your feedback on this PRD"
         value={feedback}
         onChange={(e) => onFeedbackChange(e.target.value)}
         maxLength={2000}
@@ -306,7 +270,7 @@ export function FeedbackPanel({ prd, review, feedback, onFeedbackChange, onRefin
         </button>
       </div>
       {error && (
-        <div className="mt-3 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-red-400 text-sm leading-relaxed">
+        <div role="alert" className="mt-3 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-red-300 text-sm leading-relaxed">
           {error}
         </div>
       )}

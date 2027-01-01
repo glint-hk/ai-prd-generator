@@ -1,3 +1,5 @@
+const { allow, bodyOf } = require('./_guard.js')
+
 const SYSTEM_PROMPT = `You are an elite Product Manager with 10 years experience at top-tier tech companies. Your job is to generate a concise, actionable Product Requirements Document (PRD) from a founder's product idea.
 
 Before generating the final JSON output, perform the following cognitive process internally:
@@ -116,7 +118,6 @@ const MAX_PREVIOUS_PRD_CHARS = 30_000
 const MAX_CONTEXT_CHARS = 12_000
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0
-const isArr = (v) => Array.isArray(v) && v.length > 0
 const clip = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 function normalizeRiskType(v) {
@@ -134,20 +135,21 @@ function normalizeAssumptions(list) {
   if (!Array.isArray(list)) return []
   return list
     .filter((a) => isStr(a?.assumption))
+    .slice(0, 12)
     .map((a) => ({
-      assumption: a.assumption.trim(),
+      assumption: text(a.assumption),
       riskType: normalizeRiskType(a.riskType),
-      owner: isStr(a.owner) ? a.owner.trim() : 'Product Lead',
-      validationMethod: isStr(a.validationMethod) ? a.validationMethod.trim() : '',
-      validateBy: isStr(a.validateBy) ? a.validateBy.trim() : '',
+      owner: text(a.owner) || 'Product Lead',
+      validationMethod: text(a.validationMethod),
+      validateBy: /^\d{4}-\d{2}-\d{2}$/.test(text(a.validateBy)) ? text(a.validateBy) : '',
       status: normalizeStatus(a.status),
     }))
 }
 
-const strList = (v) => (Array.isArray(v) ? v.filter(isStr).map((s) => s.trim()) : [])
+const strList = (v) => (Array.isArray(v) ? v.filter(isStr).slice(0, 12).map((s) => s.trim().slice(0, 1500)) : [])
 const pairList = (v, a, b) =>
   Array.isArray(v)
-    ? v.filter((x) => isStr(x?.[a])).map((x) => ({ [a]: x[a].trim(), [b]: isStr(x[b]) ? x[b].trim() : '' }))
+    ? v.filter((x) => isStr(x?.[a])).slice(0, 10).map((x) => ({ [a]: text(x[a]), [b]: text(x[b]) }))
     : []
 
 function normalizeImpact(v) {
@@ -167,21 +169,52 @@ function contextBlock(productContext) {
   return `<existing_product>\n${safe}\n</existing_product>`
 }
 
-// The UI dereferences every one of these fields, so a missing one would crash the page
-function isValidPrd(p) {
-  return (
-    p && typeof p === 'object' &&
-    isStr(p.productName) && isStr(p.oneLiner) &&
-    isStr(p.problemStatement?.headline) && isStr(p.problemStatement?.context) &&
-    isStr(p.targetUser?.primary) && isArr(p.targetUser?.painPoints) &&
-    isArr(p.coreFeatures) && p.coreFeatures.every((f) => isStr(f?.name) && isStr(f?.priority)) &&
-    isArr(p.successMetrics) && p.successMetrics.every((m) => isStr(m?.metric)) &&
-    isArr(p.assumptions) &&
-    isArr(p.outOfScope) &&
-    isArr(p.openQuestions) && p.openQuestions.every((q) => isStr(q?.question)) &&
-    p.recommendedStack && typeof p.recommendedStack === 'object' &&
-    Array.isArray(p.recommendedStack.keyIntegrations) &&
-    isStr(p.sprintOneGoal)
+const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, 1500) : '')
+
+function normalizePriority(v) {
+  return /P[0-2]/.exec(String(v || '').toUpperCase())?.[0] || 'P2'
+}
+
+/**
+ * Everything the page and the exports read, as plain strings and lists. React would crash on an
+ * object where text belongs, and a missing field would be printed as "undefined".
+ */
+function normalizePrd(p) {
+  if (!p || typeof p !== 'object') return null
+  const rows = (list, key, fields) =>
+    (Array.isArray(list) ? list : [])
+      .filter((x) => text(x?.[key]))
+      .slice(0, 10)
+      .map((x) => Object.fromEntries([key, ...fields].map((f) => [f, text(x[f])])))
+  const impact = normalizeImpact(p.existingProductImpact)
+  const changeLog = strList(p.changeLog)
+  return {
+    productName: text(p.productName).slice(0, 120),
+    oneLiner: text(p.oneLiner),
+    problemStatement: { headline: text(p.problemStatement?.headline), context: text(p.problemStatement?.context) },
+    targetUser: { primary: text(p.targetUser?.primary), painPoints: strList(p.targetUser?.painPoints) },
+    coreFeatures: rows(p.coreFeatures, 'name', ['description', 'priority', 'rationale']).map((f) => ({ ...f, priority: normalizePriority(f.priority) })),
+    successMetrics: rows(p.successMetrics, 'metric', ['target', 'why']),
+    assumptions: normalizeAssumptions(p.assumptions),
+    outOfScope: strList(p.outOfScope),
+    openQuestions: rows(p.openQuestions, 'question', ['why']),
+    recommendedStack: {
+      frontend: text(p.recommendedStack?.frontend),
+      backend: text(p.recommendedStack?.backend),
+      database: text(p.recommendedStack?.database),
+      keyIntegrations: strList(p.recommendedStack?.keyIntegrations),
+    },
+    sprintOneGoal: text(p.sprintOneGoal),
+    ...(impact && { existingProductImpact: impact }),
+    ...(changeLog.length > 0 && { changeLog }),
+  }
+}
+
+/** Expects a normalized PRD: says whether enough of it is there to be worth showing. */
+function isComplete(p) {
+  return Boolean(
+    p && p.productName && p.oneLiner && p.problemStatement.headline && p.targetUser.primary && p.coreFeatures.length &&
+      p.successMetrics.length && p.assumptions.length && p.sprintOneGoal
   )
 }
 
@@ -198,12 +231,12 @@ function todayISO() {
 }
 
 function buildRefineMessage(productIdea, previousPrd, feedback, productContext) {
-  // eslint-disable-next-line no-unused-vars
-  const { changeLog, ...prdBody } = previousPrd
-  const reviewed = previousPrd.assumptions.filter((a) => isStr(a?.assumption))
+  const body = normalizePrd(previousPrd)
+  delete body.changeLog
+  const reviewed = previousPrd.assumptions.filter((a) => isStr(a?.assumption)).slice(0, 12)
   const reviews = reviewed.map((a, i) => {
     const note = clip(a.pmNote, MAX_NOTE_CHARS)
-    const line = `${i + 1}. [${normalizeStatus(a.status).toUpperCase()}] ${a.assumption.trim()}`
+    const line = `${i + 1}. [${normalizeStatus(a.status).toUpperCase()}] ${text(a.assumption)}`
     return note ? `${line}\n   PM note: ${note}` : line
   })
 
@@ -211,7 +244,7 @@ function buildRefineMessage(productIdea, previousPrd, feedback, productContext) 
     `Today's date is ${todayISO()}.`,
     `Original product idea: ${productIdea}`,
     ...(productContext ? [`Existing product context:\n${contextBlock(productContext)}`] : []),
-    `Previous PRD (JSON):\n${JSON.stringify({ ...prdBody, assumptions: normalizeAssumptions(reviewed) })}`,
+    `Previous PRD (JSON):\n${JSON.stringify(body)}`,
     `PM review of assumptions:\n${reviews.join('\n') || '(none)'}`,
     `PM general feedback:\n${feedback || '(none)'}`,
     'Produce the revised PRD now.',
@@ -219,12 +252,11 @@ function buildRefineMessage(productIdea, previousPrd, feedback, productContext) 
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST')
-    return res.status(405).json({ error: 'Method not allowed. Use POST.' })
-  }
+  if (!allow(req, res, { perMinute: 8 })) return
 
-  const { productIdea, previousPrd, feedback: rawFeedback, productContext: rawContext } = req.body || {}
+  const body = bodyOf(req)
+  if (!body) return res.status(400).json({ error: 'The request could not be read. Please try again.' })
+  const { productIdea, previousPrd, feedback: rawFeedback, productContext: rawContext } = body
   const isRefine = previousPrd != null
 
   if (rawContext != null && typeof rawContext !== 'string') {
@@ -253,14 +285,11 @@ module.exports = async function handler(req, res) {
   const feedback = clip(rawFeedback, MAX_FEEDBACK_CHARS)
 
   if (isRefine) {
-    const malformed =
-      typeof previousPrd !== 'object' ||
-      !isValidPrd({ ...previousPrd, assumptions: normalizeAssumptions(previousPrd.assumptions) })
-    if (malformed) {
-      return res.status(400).json({ error: 'The previous PRD is missing or malformed. Generate a fresh PRD and try again.' })
-    }
     if (JSON.stringify(previousPrd).length > MAX_PREVIOUS_PRD_CHARS) {
       return res.status(400).json({ error: 'The previous PRD is too large to revise.' })
+    }
+    if (!isComplete(normalizePrd(previousPrd))) {
+      return res.status(400).json({ error: 'The previous PRD is missing or malformed. Generate a fresh PRD and try again.' })
     }
     const hasReview = previousPrd.assumptions.some(
       (a) => normalizeStatus(a?.status) !== 'open' || isStr(a?.pmNote)
@@ -272,9 +301,7 @@ module.exports = async function handler(req, res) {
 
   if (!process.env.GEMINI_API_KEY) {
     console.error('GEMINI_API_KEY is not set')
-    return res.status(500).json({
-      error: 'Server configuration error. API key not set.',
-    })
+    return res.status(503).json({ error: 'The generator is temporarily unavailable. Please try again later.' })
   }
 
   const userMessage = isRefine
@@ -311,10 +338,10 @@ module.exports = async function handler(req, res) {
     if (remaining < MIN_ATTEMPT_MS) break
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
       const geminiRes = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
         body: requestBody,
         signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, remaining)),
       })
@@ -353,24 +380,21 @@ module.exports = async function handler(req, res) {
         continue
       }
 
-      if (prd && typeof prd === 'object') {
-        prd.assumptions = normalizeAssumptions(prd.assumptions)
-        const impact = hasContext ? normalizeImpact(prd.existingProductImpact) : null
-        if (impact) prd.existingProductImpact = impact
-        else delete prd.existingProductImpact
-        if (isRefine) {
-          prd.changeLog = Array.isArray(prd.changeLog) ? prd.changeLog.filter(isStr) : []
-        } else {
-          // A fresh PRD has had no human review, so nothing can be validated yet
-          prd.assumptions.forEach((a) => { a.status = 'open' })
-          delete prd.changeLog
-        }
-      }
-
-      if (!isValidPrd(prd)) {
+      prd = normalizePrd(prd)
+      if (!isComplete(prd)) {
         console.warn(`Malformed PRD from ${model}:`, JSON.stringify(prd).slice(0, 300))
         lastError = 'The AI returned an incomplete PRD.'
         continue
+      }
+      if (!hasContext) delete prd.existingProductImpact
+      if (!isRefine) {
+        // A fresh PRD has had no human review, so nothing can be validated or overdue yet
+        const today = todayISO()
+        prd.assumptions.forEach((a) => {
+          a.status = 'open'
+          if (a.validateBy < today) a.validateBy = ''
+        })
+        delete prd.changeLog
       }
 
       return res.status(200).json(prd)

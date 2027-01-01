@@ -99,7 +99,13 @@ function SkeletonCard({ titleWidth, lines, delay }) {
   )
 }
 
-export default function LoadingPulse({ mode = 'generate' }) {
+export default function LoadingPulse({ mode = 'generate', onCancel }) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+
   const isRefine = mode === 'refine'
   const STEPS = isRefine ? REFINE_STEPS : GENERATE_STEPS
   const [currentStep, setCurrentStep] = useState(0)
@@ -125,29 +131,33 @@ export default function LoadingPulse({ mode = 'generate' }) {
     <div className="space-y-8 animate-fade-in">
       {/* Title Header */}
       <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-xs font-medium">
-          <Loader2 size={12} className="animate-spin text-indigo-400" />
-          Fractional PM Agent is Active
+        <div className="flex items-center justify-between gap-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-xs font-medium tabular-nums">
+            <Loader2 size={12} className="animate-spin text-indigo-400" aria-hidden="true" />
+            {seconds}s · usually 10 to 30 seconds
+          </div>
+          <button type="button" onClick={onCancel} className="btn-quiet border-zinc-800 text-zinc-300 hover:border-zinc-600">Cancel</button>
         </div>
+        <p role="status" className="sr-only">{isRefine ? 'Revising your PRD' : 'Generating your PRD'}</p>
         <h2 className="font-display text-4xl tracking-[-0.01em] text-zinc-50">
-          {isRefine ? 'Revising PRD With Your Feedback' : 'Generating Product Requirements Document'}
+          {isRefine ? 'Revising with your feedback' : 'Writing your requirements'}
         </h2>
         <p className="text-sm text-zinc-400 max-w-xl leading-relaxed">
           {isRefine
             ? "The AI is applying your evidence and comments, then running the devil's advocate critique again on the revised concept."
-            : "The AI is currently analyzing, questioning, and refining your product concept through double devil's advocate loops to produce an elite-level PM spec."}
+            : "The AI is questioning and refining your idea through two rounds of critique before it writes the document."}
         </p>
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-8 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-8 items-start">
         
         {/* Stepper Panel */}
         <div className="rounded-[22px] border border-zinc-800 surface p-6 space-y-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
           
           <h3 className="eyebrow">
-            Execution Progress
+            What is happening
           </h3>
 
           <div className="relative space-y-7">
@@ -196,10 +206,10 @@ export default function LoadingPulse({ mode = 'generate' }) {
 
                   {/* Step Details */}
                   <div className="space-y-1 pt-1.5 flex-1 min-w-0">
-                    <p className={`text-xs font-semibold tracking-wide transition-colors duration-300 uppercase ${
+                    <p className={`text-xs font-semibold tracking-wide transition-colors duration-300 ${
                       isActive ? 'text-zinc-100' : isCompleted ? 'text-zinc-400' : 'text-zinc-600'
                     }`}>
-                      Step {index + 1}: {step.label}
+                      {step.label}
                     </p>
                     <p className={`text-xs leading-relaxed transition-all duration-300 ${
                       isActive 
@@ -216,10 +226,10 @@ export default function LoadingPulse({ mode = 'generate' }) {
         </div>
 
         {/* Pulsing Skeleton Preview Panel */}
-        <div className="space-y-4 opacity-70">
+        <div className="space-y-4 opacity-70" aria-hidden="true">
           <div className="space-y-3 pb-2">
             <SkeletonBar className="w-64 h-7 bg-indigo-500/10 animate-skeleton rounded-lg" />
-            <SkeletonBar className="w-96 h-4 bg-indigo-500/10 animate-skeleton" />
+            <SkeletonBar className="w-full max-w-sm h-4 bg-indigo-500/10 animate-skeleton" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
