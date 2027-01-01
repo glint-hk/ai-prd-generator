@@ -36,7 +36,7 @@ const LEVEL_STYLES = {
 
 export function RiskBadge({ riskType }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wide ${RISK_STYLES[riskType] || RISK_STYLES.Value}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-semibold tracking-wide ${RISK_STYLES[riskType] || RISK_STYLES.Value}`}>
       {riskType} risk
     </span>
   )
@@ -66,7 +66,7 @@ export function RiskSummary({ assumptions, review }) {
         <div className="flex items-center gap-2.5">
           <Gauge size={15} className="text-indigo-400" />
           <h2 className="eyebrow text-zinc-400">PRD risk level</h2>
-          <span className={`px-2 py-0.5 rounded-md border text-[11px] font-bold tracking-wide ${cls}`}>{label}</span>
+          <span className={`px-2 py-0.5 rounded-md border text-xs font-bold tracking-wide ${cls}`}>{label}</span>
         </div>
         <p className="text-xs text-zinc-500 tabular-nums">
           {validated} of {statuses.length} assumptions validated
@@ -80,9 +80,9 @@ export function RiskSummary({ assumptions, review }) {
           const idx = assumptions.map((a, i) => (a.riskType === key ? i : -1)).filter((i) => i >= 0)
           return (
             <div key={key} className="rounded-xl bg-zinc-950/60 border border-zinc-800/60 px-3 py-2.5">
-              <p className="text-[11px] text-zinc-500 uppercase tracking-widest mb-1.5">{key}</p>
+              <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1.5">{key}</p>
               {idx.length === 0 ? (
-                <p className="text-xs text-zinc-600">Not covered</p>
+                <p className="text-xs text-zinc-500">Not covered</p>
               ) : (
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {idx.map((i) => (
@@ -164,7 +164,7 @@ function AssumptionItem({ assumption, review, onChange, shared }) {
         )}
       </div>
 
-      <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-[12px] text-zinc-500">
+      <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-zinc-500">
         <span className="inline-flex items-center gap-1.5">
           <UserRound size={12} />
           {assumption.owner}
@@ -190,7 +190,7 @@ function AssumptionItem({ assumption, review, onChange, shared }) {
           <button
             type="button"
             onClick={() => setNoteOpen(true)}
-            className="inline-flex items-center gap-1.5 min-h-[36px] text-[12px] text-zinc-400 hover:text-indigo-300 transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[36px] text-xs text-zinc-400 hover:text-indigo-300 transition-colors"
           >
             <MessageSquarePlus size={13} />
             Add note
@@ -221,7 +221,7 @@ export function AssumptionsCard({ assumptions, review, onReviewChange, shared })
   return (
     <div id="assumptions" className="scroll-mt-6">
       <SectionCard title="Assumptions to Test" icon={FlaskConical}>
-        <p className="text-zinc-500 text-[12px] mb-4">
+        <p className="text-zinc-500 text-xs mb-4">
           The risks the critique could not remove, grouped by Cagan's four product risks.{!shared && ' Mark each one as you learn, and add notes on what you found.'}
         </p>
         <div className="space-y-3">
@@ -253,7 +253,7 @@ export function FeedbackPanel({ prd, review, feedback, onFeedbackChange, onRefin
 
   return (
     <SectionCard title="Your Feedback" icon={MessageSquare}>
-      <p className="text-zinc-500 text-[12px] mb-3">
+      <p className="text-zinc-500 text-xs mb-3">
         Correct anything the AI got wrong. Your statuses, notes and feedback go back to the AI, which revises the PRD and lists what it changed.
       </p>
       <textarea
@@ -267,7 +267,7 @@ export function FeedbackPanel({ prd, review, feedback, onFeedbackChange, onRefin
           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent hover:border-zinc-700 transition-colors"
       />
       <div className="flex items-center justify-between gap-3 flex-wrap mt-3">
-        <span className="text-xs text-zinc-600">
+        <span className="text-xs text-zinc-500">
           {parts.length ? `Will send: ${parts.join(', ')}` : 'Mark an assumption, add a note, or write feedback to revise.'}
         </span>
         <button

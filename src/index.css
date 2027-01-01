@@ -125,7 +125,7 @@
   }
 
   .eyebrow {
-    @apply font-mono text-[10.5px] uppercase text-zinc-500;
+    @apply font-mono text-[11.5px] uppercase text-zinc-500;
     letter-spacing: 0.22em;
   }
 
@@ -190,4 +190,18 @@
       display: none;
     }
   }
+}
+
+/* On paper: dark ink on white, and no section split across pages when it fits on one */
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff !important; }
+  body::before, .blur-3xl { display: none !important; }
+  main, main * { color: #1a1a1a !important; background: none !important; box-shadow: none !important; border-color: #d5d1c6 !important; animation: none !important; opacity: 1 !important; transform: none !important; }
+  main [class*='w-1.5'][class*='rounded-full'], main [class*='w-2 '][class*='rounded-full'] { background: #6b6557 !important; }
+  /* Controls mean nothing on paper: show only the status that was chosen */
+  main button, main input, main label:has(input:not(:checked)) { display: none !important; }
+  main { min-height: 0 !important; }
+  li, .rounded-2xl { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
 }

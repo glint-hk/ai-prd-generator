@@ -10,8 +10,9 @@ import {
   Rocket,
   Copy,
   Download,
+  Printer,
   Check,
-  RotateCcw,
+  Plus,
   X,
   History,
   Network,
@@ -35,7 +36,7 @@ const PRIORITY_STYLES = {
 
 function PriorityBadge({ priority }) {
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide ${PRIORITY_STYLES[priority] || PRIORITY_STYLES.P2}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold tracking-wide ${PRIORITY_STYLES[priority] || PRIORITY_STYLES.P2}`}>
       {priority}
     </span>
   )
@@ -98,7 +99,7 @@ export default function PRDOutput({
           <div className="flex items-center gap-3 mb-4">
             <span className="eyebrow text-indigo-400/90">Product Requirements Document</span>
             <span className="h-px flex-1 bg-gradient-to-r from-indigo-400/30 to-transparent" />
-            <span className="font-mono text-[10.5px] tracking-[0.18em] uppercase px-2 py-0.5 rounded-full border border-indigo-400/25 bg-indigo-400/[0.06] text-indigo-300">
+            <span className="font-mono text-xs tracking-[0.1em] uppercase px-2 py-0.5 rounded-full border border-indigo-400/25 bg-indigo-400/[0.06] text-indigo-300">
               {revision > 1 ? `Revision ${revision}` : 'Draft 1'}
             </span>
           </div>
@@ -176,7 +177,7 @@ export default function PRDOutput({
                 </div>
                 <p className="text-zinc-400 text-[13px] leading-relaxed">{feature.description}</p>
                 {feature.rationale && (
-                  <p className="text-zinc-500 text-[12px] italic">
+                  <p className="text-zinc-500 text-xs italic">
                     <span className="not-italic font-medium">Why: </span>
                     {feature.rationale}
                   </p>
@@ -197,7 +198,7 @@ export default function PRDOutput({
                   <span className="font-semibold text-zinc-200 text-sm">{metric.metric}</span>
                   {metric.target && <span className="font-mono text-indigo-300 text-[13px] px-2 py-0.5 rounded-md bg-indigo-400/[0.08] border border-indigo-400/20">{metric.target}</span>}
                 </div>
-                <p className="text-zinc-500 text-[12px]">{metric.why}</p>
+                <p className="text-zinc-500 text-xs">{metric.why}</p>
               </div>
             ))}
           </div>
@@ -230,7 +231,7 @@ export default function PRDOutput({
             {prd.openQuestions.map((q, i) => (
               <div key={i} className="space-y-0.5">
                 <p className="font-semibold text-zinc-100 text-sm">{q.question}</p>
-                <p className="text-zinc-500 text-[12px]">{q.why}</p>
+                <p className="text-zinc-500 text-xs">{q.why}</p>
               </div>
             ))}
           </div>
@@ -284,7 +285,7 @@ export default function PRDOutput({
             <p className="font-display text-2xl sm:text-[1.7rem] text-zinc-50 leading-snug">
               {prd.sprintOneGoal}
             </p>
-            <p className="text-indigo-300/80 font-mono text-[11px] tracking-wide mt-4">
+            <p className="text-indigo-300/80 font-mono text-xs tracking-wide mt-4">
               Ship this in 2 weeks to validate the core assumption.
             </p>
             <SectionComments section="Sprint 1 Goal" />
@@ -294,7 +295,7 @@ export default function PRDOutput({
 
       {/* ── Human-in-the-loop feedback ── */}
       {!shared && (
-        <AnimatedSection delay={0.51}>
+        <div className="print:hidden"><AnimatedSection delay={0.51}>
           <FeedbackPanel
             prd={prd}
             review={review}
@@ -303,12 +304,12 @@ export default function PRDOutput({
             onRefine={onRefine}
             error={refineError}
           />
-        </AnimatedSection>
+        </AnimatedSection></div>
       )}
 
       {/* ── Action Buttons ── */}
       <AnimatedSection delay={0.57}>
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className="print:hidden flex flex-wrap gap-3 pt-2">
           <button type="button" onClick={handleCopy} className="btn-quiet border-indigo-400/30 text-indigo-200 hover:border-indigo-400/60">
             {copyState === 'copied' ? <Check size={15} className="text-emerald-400" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
             <span aria-live="polite">{{ idle: 'Copy as text', copied: 'Copied', failed: 'Copy was blocked. Use Download.' }[copyState]}</span>
@@ -317,11 +318,15 @@ export default function PRDOutput({
             <Download size={15} aria-hidden="true" />
             Download Markdown
           </button>
+          <button type="button" onClick={() => window.print()} className="btn-quiet border-indigo-400/30 text-indigo-200 hover:border-indigo-400/60">
+            <Printer size={15} aria-hidden="true" />
+            Print or save as PDF
+          </button>
           {!shared && (
             <>
               <button type="button" onClick={onReset} className="btn-quiet border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200">
-                <RotateCcw size={15} aria-hidden="true" />
-                Start over
+                <Plus size={15} aria-hidden="true" />
+                New PRD
               </button>
               <CopyLink label="Share for comments" makeHash={() => prdHash({ prd, revision, review })}>
                 Anyone with this link can read the document, including your notes on assumptions. It is inside the link, not stored online, so a sent link can’t be withdrawn
@@ -339,7 +344,7 @@ export default function PRDOutput({
 function StackItem({ label, value }) {
   return (
     <div className="rounded-2xl bg-zinc-950/70 border border-zinc-800/70 p-4 space-y-1">
-      <p className="eyebrow text-zinc-600">{label}</p>
+      <p className="eyebrow text-zinc-500">{label}</p>
       <p className="text-zinc-200 text-sm font-medium">{value || 'To be decided'}</p>
     </div>
   )
@@ -348,7 +353,7 @@ function StackItem({ label, value }) {
 function ImpactGroup({ icon: Icon, label, tone = 'text-zinc-500', children }) {
   return (
     <div className="space-y-2">
-      <p className={`flex items-center gap-1.5 text-[11px] uppercase tracking-widest ${tone}`}>
+      <p className={`flex items-center gap-1.5 text-xs uppercase tracking-widest ${tone}`}>
         <Icon size={12} />
         {label}
       </p>
@@ -363,7 +368,7 @@ function PairList({ items, a, b }) {
       {items.map((x, i) => (
         <li key={i} className="rounded-lg bg-zinc-950/60 border border-zinc-800/60 px-3 py-2">
           <p className="text-zinc-200 text-[13px] font-medium">{x[a]}</p>
-          {x[b] && <p className="text-zinc-500 text-[12px] mt-0.5">{x[b]}</p>}
+          {x[b] && <p className="text-zinc-500 text-xs mt-0.5">{x[b]}</p>}
         </li>
       ))}
     </ul>
@@ -386,7 +391,7 @@ function BulletList({ items, dot = 'bg-indigo-400' }) {
 function ImpactCard({ impact }) {
   return (
     <SectionCard title="Impact on Existing Product" icon={Network}>
-      <p className="text-zinc-500 text-[12px] mb-4">
+      <p className="text-zinc-500 text-xs mb-4">
         Based on the product context you provided. Gaps are things the PRD had to assume.
       </p>
       <div className="space-y-5">

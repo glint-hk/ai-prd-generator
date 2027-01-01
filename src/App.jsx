@@ -7,7 +7,8 @@ import ProductContextInput, { MAX_CONTEXT_CHARS } from './components/ProductCont
 import { Comments } from './components/Comments'
 import { mergeComments } from './lib/share'
 import { requestPrd } from './lib/api'
-import { load, save } from './lib/storage'
+import { keep, load, save } from './lib/storage'
+import Library from './components/Library'
 
 const MIN_IDEA_CHARS = 10
 const MAX_IDEA_CHARS = 2000
@@ -19,7 +20,9 @@ const scrollTo = (el) => el?.scrollIntoView({ behavior: calm() ? 'auto' : 'smoot
 
 const asFeedback = (feedback, c) => `${feedback.trim()}\n${c.name} on ${c.section}: ${c.text}`.trim()
 
-const newDoc = (prd, idea, context, revision, comments = []) => ({
+const newDoc = (prd, idea, context, revision, comments = [], id = crypto.randomUUID()) => ({
+  id,
+  at: Date.now(),
   prd,
   idea,
   context,
@@ -35,12 +38,14 @@ function open(incoming) {
   if (!incoming) return { saved }
   if (incoming.kind === 'broken') return { saved, notice: 'That link is incomplete or damaged. Ask for it to be sent again, in full.' }
   const { product, revision, comments } = incoming
-  if (saved.doc?.prd.productName !== product) return { saved, notice: `These comments are about “${product}”, which isn’t open in this browser. Open the link in the browser where you made it.` }
-  const merged = mergeComments(saved.doc.comments, comments)
-  const added = merged.length - saved.doc.comments.length
-  const older = revision !== saved.doc.revision ? ` They were written about revision ${revision}.` : ''
+  // The open PRD first, then the others: two can share a name
+  const about = [saved.doc, ...saved.docs].find((d) => d?.prd.productName === product)
+  if (!about) return { saved, notice: `These comments are about “${product}”, which isn’t open in this browser. Open the link in the browser where you made it.` }
+  const merged = mergeComments(about.comments, comments)
+  const added = merged.length - about.comments.length
+  const older = revision !== about.revision ? ` They were written about revision ${revision}.` : ''
   return {
-    saved: { ...saved, doc: { ...saved.doc, comments: merged } },
+    saved: { ...saved, idea: about.idea, context: about.context, doc: { ...about, comments: merged } },
     notice: added ? `${added === 1 ? '1 comment' : `${added} comments`} added from ${[...new Set(comments.map((c) => c.name))].join(', ')}.${older}` : 'You already have these comments.',
   }
 }
@@ -52,18 +57,20 @@ export default function App({ incoming }) {
   const [productIdea, setProductIdea] = useState(saved.idea || '')
   const [productContext, setProductContext] = useState(saved.context || '')
   const [doc, setDoc] = useState(saved.doc || null) // the PRD on screen, with the review of it
-  const [previous, setPrevious] = useState(null) // what the last action replaced, so it can be undone
+  const [docs, setDocs] = useState(saved.docs)
+  const [previous, setPrevious] = useState(null) // { doc, text }: what the last action replaced, so it can be undone
   const [loadingMode, setLoadingMode] = useState(null)
   const [error, setError] = useState(null)
   const [refineError, setRefineError] = useState(null)
   const request = useRef(null)
   const output = useRef(null)
   const loading = loadingMode !== null
+  const library = useMemo(() => keep(docs, doc), [docs, doc])
 
   useEffect(() => {
-    const t = setTimeout(() => save({ idea: productIdea, context: productContext, doc }), 300)
+    const t = setTimeout(() => save({ idea: productIdea, context: productContext, doc, docs: library }), 300)
     return () => clearTimeout(t)
-  }, [productIdea, productContext, doc])
+  }, [productIdea, productContext, doc, library])
 
   useEffect(() => () => request.current?.abort(), [])
 
@@ -78,7 +85,9 @@ export default function App({ incoming }) {
     requestAnimationFrame(() => scrollTo(output.current))
     try {
       const next = toDoc(await requestPrd(body, controller.signal))
-      setPrevious(doc)
+      // A revision replaces its PRD; a new PRD leaves the old one in the list
+      setPrevious(mode === 'refine' ? { doc, text: 'This replaced your earlier version.' } : null)
+      setDocs(library)
       setDoc(next)
       requestAnimationFrame(() => scrollTo(output.current))
     } catch (err) {
@@ -99,13 +108,13 @@ export default function App({ incoming }) {
 
   // Human-in-the-loop: send the PM's statuses, notes and feedback back for a revised PRD
   const refinePRD = () => {
-    const { prd, idea, context, revision, review, feedback, comments = [] } = doc
+    const { id, prd, idea, context, revision, review, feedback, comments = [] } = doc
     const assumptions = prd.assumptions.map((a, i) => ({ ...a, status: review[i].status, pmNote: review[i].note.trim() || undefined }))
     run(
       'refine',
       { productIdea: idea, productContext: context || undefined, previousPrd: { ...prd, assumptions }, feedback: feedback.trim() },
       // Comments already passed on to the AI have done their job
-      (next) => newDoc(next, idea, context, revision + 1, comments.filter((c) => !c.used)),
+      (next) => newDoc(next, idea, context, revision + 1, comments.filter((c) => !c.used), id),
       setRefineError,
     )
   }
@@ -130,20 +139,35 @@ export default function App({ incoming }) {
     generatePRD(example, '')
   }
 
-  const handleReset = () => {
-    setPrevious(doc)
-    setDoc(null)
-    setProductIdea('')
-    setProductContext('')
+  const show = (next) => {
+    setDocs(library)
+    setDoc(next)
+    setProductIdea(next?.idea ?? '')
+    setProductContext(next?.context ?? '')
     setError(null)
     setRefineError(null)
+  }
+
+  const handleReset = () => {
+    setPrevious(null)
+    show(null)
     window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' })
   }
 
+  const handleOpen = (d) => {
+    setPrevious(null)
+    if (d.id !== doc?.id) show(d)
+    requestAnimationFrame(() => scrollTo(output.current))
+  }
+
+  const handleDelete = (d) => {
+    if (d.id === doc?.id) show(null)
+    setDocs(library.filter((x) => x.id !== d.id))
+    setPrevious({ doc: d, text: 'Deleted.' })
+  }
+
   const handleUndo = () => {
-    setDoc(previous)
-    setProductIdea(previous.idea)
-    setProductContext(previous.context)
+    show(previous.doc)
     setPrevious(null)
   }
 
@@ -163,7 +187,7 @@ export default function App({ incoming }) {
         <div className="grid grid-cols-1 lg:grid-cols-[440px_1fr] gap-10 lg:gap-16 items-start">
 
           {/* ── Left Column: Input Panel ── */}
-          <div className="lg:sticky lg:top-10 lg:self-start space-y-7">
+          <div className="print:hidden lg:self-start space-y-7">
 
             {/* Brand row */}
             <div className="flex items-center justify-between">
@@ -173,7 +197,7 @@ export default function App({ incoming }) {
                 </div>
                 <span className="eyebrow text-zinc-400">PRD Studio</span>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-indigo-400/20 bg-indigo-400/[0.06] text-indigo-300 font-mono text-[10px] uppercase tracking-[0.18em]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-indigo-400/20 bg-indigo-400/[0.06] text-indigo-300 font-mono text-xs uppercase tracking-[0.1em]">
                 <span className="w-1 h-1 rounded-full bg-indigo-400 shadow-[0_0_8px_2px_rgba(214,182,112,0.6)]" />
                 Fractional PM
               </span>
@@ -212,7 +236,7 @@ export default function App({ incoming }) {
                 disabled={loading}
               />
 
-              <div id="idea-hint" className="flex justify-between items-center gap-3 text-[11px] font-mono text-zinc-500">
+              <div id="idea-hint" className="flex justify-between items-center gap-3 text-xs font-mono text-zinc-500">
                 <span>
                   {charCount > 0 && charCount < MIN_IDEA_CHARS ? (
                     `${MIN_IDEA_CHARS - charCount} more characters needed`
@@ -261,6 +285,8 @@ export default function App({ incoming }) {
               )}
             </div>
 
+            {library.length > 0 && <Library docs={library} openId={doc?.id} onOpen={handleOpen} onDelete={handleDelete} disabled={loading} />}
+
             {/* Example Prompts */}
             <div className="space-y-3">
               <span className="eyebrow">
@@ -287,7 +313,7 @@ export default function App({ incoming }) {
           {/* ── Right Column: Output Panel ── */}
           <div ref={output} className="min-w-0 min-h-[500px] scroll-mt-6">
             {notice && (
-              <div role="status" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-indigo-400/30 surface px-4 py-2.5 text-sm text-zinc-200">
+              <div role="status" className="print:hidden mb-5 flex items-center justify-between gap-3 rounded-2xl border border-indigo-400/30 surface px-4 py-2.5 text-sm text-zinc-200">
                 <span>{notice}</span>
                 <button type="button" onClick={() => setNotice('')} className="min-h-[36px] font-medium text-indigo-300 hover:text-indigo-200">
                   OK
@@ -296,11 +322,11 @@ export default function App({ incoming }) {
             )}
 
             {previous && !loading && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 surface px-4 py-2.5 text-sm text-zinc-400">
-                <span>{doc ? 'This replaced your earlier version.' : 'You cleared your PRD.'}</span>
+              <div className="print:hidden mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 surface px-4 py-2.5 text-sm text-zinc-400">
+                <span>{previous.text}</span>
                 <button type="button" onClick={handleUndo} className="inline-flex items-center gap-1.5 min-h-[36px] font-medium text-indigo-300 hover:text-indigo-200">
                   <Undo2 size={14} aria-hidden="true" />
-                  Bring back {previous.prd.productName}
+                  Bring back {previous.doc.prd.productName}
                 </button>
               </div>
             )}
@@ -312,7 +338,7 @@ export default function App({ incoming }) {
             {!loading && doc && (
               <Comments.Provider value={commenting}>
               <PRDOutput
-                key={`${doc.prd.productName}-${doc.revision}`}
+                key={`${doc.id}-${doc.revision}`}
                 prd={doc.prd}
                 revision={doc.revision}
                 review={doc.review}

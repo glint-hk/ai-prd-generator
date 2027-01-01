@@ -28,7 +28,7 @@ export function SectionComments({ section }) {
         <ul className="space-y-2" aria-label={`Comments on ${section}`}>
           {mine.map((c) => (
             <li key={c.index} className="rounded-xl bg-indigo-400/[0.06] border border-indigo-400/20 px-4 py-3">
-              {!ctx.onAdd && <p className="text-[12px] font-semibold text-indigo-300">{c.name}</p>}
+              {!ctx.onAdd && <p className="text-xs font-semibold text-indigo-300">{c.name}</p>}
               <p className="text-zinc-200 text-sm whitespace-pre-wrap break-words">{c.text}</p>
               <div className="flex flex-wrap gap-x-4">
                 {ctx.onUse &&

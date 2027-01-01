@@ -62,7 +62,7 @@ export default function ProductContextInput({ value, onChange, disabled }) {
           <Boxes size={15} className="text-indigo-400 flex-shrink-0" />
           <span className="text-sm text-zinc-300 font-medium">Enhancing an existing product?</span>
           {count > 0 && !open && (
-            <span className="px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 text-[10px] font-bold tracking-wide">
+            <span className="px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 text-xs font-bold tracking-wide">
               CONTEXT ADDED
             </span>
           )}
